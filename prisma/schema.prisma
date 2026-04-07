@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  passwordHash  String
+  avatar        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  workouts         Workout[]
+  exercises        Exercise[]
+  routines         Routine[]
+  bodyMeasurements BodyMeasurement[]
+  personalRecords  PersonalRecord[]
+
+  @@map("users")
+}
+
+model Exercise {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  category      String
+  muscleGroup   String
+  muscles       String
+  instructions  String
+  tips          String?
+  isCustom      Boolean  @default(false)
+  userId        String?
+  createdAt     DateTime @default(now())
+
+  user            User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutSets     WorkoutSet[]
+  routineItems    RoutineItem[]
+  personalRecords PersonalRecord[]
+
+  @@map("exercises")
+}
+
+model Workout {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  notes       String?
+  startedAt   DateTime
+  finishedAt  DateTime?
+  duration    Int?
+  volume      Float?
+  isTemplate  Boolean   @default(false)
+  routineId   String?
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sets        WorkoutSet[]
+
+  @@map("workouts")
+}
+
+model WorkoutSet {
+  id          String   @id @default(cuid())
+  workoutId   String
+  exerciseId  String
+  setNumber   Int
+  reps        Int?
+  weight      Float?
+  duration    Int?
+  distance    Float?
+  rpe         Float?
+  isWarmup    Boolean  @default(false)
+  isDropset   Boolean  @default(false)
+  isFailure   Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  workout     Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exercise    Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("workout_sets")
+}
+
+model Routine {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items       RoutineItem[]
+
+  @@map("routines")
+}
+
+model RoutineItem {
+  id           String  @id @default(cuid())
+  routineId    String
+  exerciseId   String
+  order        Int
+  sets         Int     @default(3)
+  reps         String  @default("8-12")
+  restSeconds  Int     @default(90)
+  notes        String?
+
+  routine      Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  exercise     Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("routine_items")
+}
+
+model BodyMeasurement {
+  id          String   @id @default(cuid())
+  userId      String
+  date        DateTime
+  weight      Float?
+  bodyFat     Float?
+  chest       Float?
+  waist       Float?
+  hips        Float?
+  bicepLeft   Float?
+  bicepRight  Float?
+  thighLeft   Float?
+  thighRight  Float?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("body_measurements")
+}
+
+model PersonalRecord {
+  id          String   @id @default(cuid())
+  userId      String
+  exerciseId  String
+  weight      Float
+  reps        Int
+  oneRepMax   Float
+  achievedAt  DateTime
+  workoutId   String?
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise    Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@unique([userId, exerciseId])
+  @@map("personal_records")
+}
